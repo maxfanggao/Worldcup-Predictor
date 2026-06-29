@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>World Cup match predictor</title>
+<style>
+  :root {
+    --teal: #1D9E75; --teal-dark: #085041;
+    --gray: #B4B2A9; --gray-dark: #444441;
+    --coral: #D85A30; --coral-dark: #4A1B0C;
+    --bg: #F7F6F2; --card: #FFFFFF; --border: #E4E2D9;
+    --text: #1A1A18; --text-2: #6B6A63; --text-3: #98968D;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 2rem 1rem; background: var(--bg); color: var(--text);
+         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+  select, button, input[type=checkbox] { font-family: inherit; }
+  select { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: var(--card);
+           padding: 0 10px; font-size: 14px; color: var(--text); width: 100%; }
+  button { height: 40px; border-radius: 8px; border: 1px solid var(--text); background: var(--text);
+           color: #fff; font-size: 14px; font-weight: 500; width: 100%; cursor: pointer; }
+  button:hover { opacity: 0.85; }
+  .eyebrow { font-size: 12px; font-weight: 500; color: var(--text-2); text-transform: none;
+             letter-spacing: 0.01em; margin-bottom: 10px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .row:last-child { border-bottom: none; }
+  .date { width: 64px; font-size: 11px; color: var(--text-3); flex-shrink: 0; }
+  .mid { flex: 1; min-width: 0; }
+  .teams { display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; margin-bottom: 5px; gap: 8px; }
+  .teams span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--border); }
+  .pct { width: 124px; text-align: right; font-size: 11px; color: var(--text-2); flex-shrink: 0; white-space: nowrap; }
+  .legend { display: flex; gap: 16px; font-size: 11px; color: var(--text-3); margin: 10px 0 18px; }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .vsRow { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .vsLabel { font-size: 12px; color: var(--text-3); }
+  .eloHint { font-size: 11px; color: var(--text-3); margin-top: 4px; }
+  .checkRow { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); margin-bottom: 14px; }
+  .resultBar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
+  .resultBar div { display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; color: #fff; }
+  .resultLabels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-2); }
+  .section { margin-bottom: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2 class="sr-only">Interactive World Cup match predictor: live forecasts for the 2026 Round of 32, and a tool to predict the outcome of any historical World Cup matchup.</h2>
+
+  <div class="section">
+    <div style="display:flex; justify-content:space-between; align-items:baseline;">
+      <div class="eyebrow">Round of 32 — live forecast</div>
+      <div style="font-size:11px; color:var(--text-3);">15 matches remaining</div>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--teal)"></span>Home win</span>
+      <span><span class="dot" style="background:var(--gray)"></span>Draw</span>
+      <span><span class="dot" style="background:var(--coral)"></span>Away win</span>
+    </div>
+    <div id="board"></div>
+  </div>
+
+  <div class="section">
+    <div class="eyebrow">Try any matchup</div>
+    <div class="card">
+      <div class="vsRow">
+        <div style="flex:1;">
+          <select id="teamA"></select>
+          <div class="eloHint" id="eloA"></div>
+        </div>
+        <div class="vsLabel">vs</div>
+        <div style="flex:1;">
+          <select id="teamB"></select>
+          <div class="eloHint" id="eloB"></div>
+        </div>
+      </div>
+      <label class="checkRow">
+        <input type="checkbox" id="neutral" checked> Neutral venue
+      </label>
+      <button id="predictBtn">Predict</button>
+      <div id="result" style="margin-top:16px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {"teamElo": {"Algeria": 1888.7, "Angola": 1575.5, "Argentina": 2202.2, "Australia": 1905.7, "Austria": 1894.6, "Belgium": 1973.1, "Bolivia": 1710.7, "Bosnia and Herzegovina": 1686.3, "Brazil": 2085.3, "Bulgaria": 1538.4, "Cameroon": 1709.5, "Canada": 1858.4, "Cape Verde": 1694.8, "Chile": 1791.5, "China": 1553.3, "Colombia": 2067.3, "Costa Rica": 1725.1, "Croatia": 1969.7, "Cuba": 1425.9, "Cura\u00e7ao": 1595.5, "Czech Republic": 1748.3, "Czechoslovakia": 1802.0, "DR Congo": 1805.5, "Denmark": 1913.9, "Ecuador": 1980.7, "Egypt": 1840.9, "El Salvador": 1497.0, "England": 2093.3, "France": 2179.8, "German DR": 1726.1, "Germany": 1991.1, "Ghana": 1694.4, "Greece": 1782.6, "Haiti": 1661.7, "Honduras": 1686.5, "Hungary": 1766.6, "Iceland": 1630.2, "Indonesia": 1502.5, "Iran": 1879.7, "Iraq": 1666.1, "Israel": 1688.9, "Italy": 1921.0, "Ivory Coast": 1852.8, "Jamaica": 1656.9, "Japan": 1997.6, "Jordan": 1708.4, "Kuwait": 1468.4, "Mexico": 1987.9, "Morocco": 2017.1, "Netherlands": 2045.3, "New Zealand": 1673.4, "Nigeria": 1840.2, "North Korea": 1502.2, "Northern Ireland": 1659.1, "Norway": 1965.5, "Panama": 1750.2, "Paraguay": 1894.9, "Peru": 1762.8, "Poland": 1778.1, "Portugal": 2040.7, "Qatar": 1531.0, "Republic of Ireland": 1757.1, "Romania": 1683.7, "Russia": 1840.0, "Saudi Arabia": 1699.9, "Scotland": 1813.4, "Senegal": 1894.2, "Serbia": 1780.8, "Slovakia": 1719.8, "Slovenia": 1721.8, "South Africa": 1680.6, "South Korea": 1839.9, "Spain": 2166.1, "Sweden": 1805.0, "Switzerland": 1968.7, "Togo": 1491.7, "Trinidad and Tobago": 1533.8, "Tunisia": 1674.8, "Turkey": 1903.4, "Ukraine": 1842.6, "United Arab Emirates": 1661.4, "United States": 1871.2, "Uruguay": 1910.3, "Uzbekistan": 1719.8, "Wales": 1735.1, "Yugoslavia": 1867.0},
+"model": {"scaler_mean": [1843.4028544457537, 1807.324336114814, 36.078518330939836, 48.61468033672576, 0.8746383799421408], "scaler_scale": [151.5529592322569, 143.41747932855435, 164.7297170373144, 166.400641353067, 0.3311285011507287], "classes": ["A", "D", "H"], "coef": [[-0.1531623406113534, 0.08994646412269708, -0.21922031902357333, -0.2434363677693533, 0.13275409965080504], [0.04871757754237062, 0.03751270335652868, 0.01216122822894369, 0.00424814777049439, 0.039151603287001874], [0.10444476306898272, -0.12745916747922587, 0.207059090794629, 0.2391882199988595, -0.17190570293780566]], "intercept": [-0.09402615814576754, -0.25203121616969176, 0.34605737431546]},
+"predictions": [{"date": "2026-06-29", "home_team": "Germany", "away_team": "Paraguay", "p_home_win": "0.494", "p_draw": "0.269", "p_away_win": "0.237"}, {"date": "2026-06-29", "home_team": "Brazil", "away_team": "Japan", "p_home_win": "0.476", "p_draw": "0.287", "p_away_win": "0.237"}, {"date": "2026-06-29", "home_team": "Netherlands", "away_team": "Morocco", "p_home_win": "0.401", "p_draw": "0.293", "p_away_win": "0.306"}, {"date": "2026-06-30", "home_team": "France", "away_team": "Sweden", "p_home_win": "0.777", "p_draw": "0.172", "p_away_win": "0.051"}, {"date": "2026-06-30", "home_team": "Ivory Coast", "away_team": "Norway", "p_home_win": "0.239", "p_draw": "0.255", "p_away_win": "0.507"}, {"date": "2026-06-30", "home_team": "Mexico", "away_team": "Ecuador", "p_home_win": "0.62", "p_draw": "0.215", "p_away_win": "0.165"}, {"date": "2026-07-01", "home_team": "Belgium", "away_team": "Senegal", "p_home_win": "0.473", "p_draw": "0.27", "p_away_win": "0.256"}, {"date": "2026-07-01", "home_team": "England", "away_team": "DR Congo", "p_home_win": "0.709", "p_draw": "0.204", "p_away_win": "0.087"}, {"date": "2026-07-01", "home_team": "United States", "away_team": "Bosnia and Herzegovina", "p_home_win": "0.806", "p_draw": "0.131", "p_away_win": "0.063"}, {"date": "2026-07-02", "home_team": "Portugal", "away_team": "Croatia", "p_home_win": "0.457", "p_draw": "0.284", "p_away_win": "0.259"}, {"date": "2026-07-02", "home_team": "Spain", "away_team": "Austria", "p_home_win": "0.685", "p_draw": "0.221", "p_away_win": "0.093"}, {"date": "2026-07-02", "home_team": "Switzerland", "away_team": "Algeria", "p_home_win": "0.475", "p_draw": "0.269", "p_away_win": "0.256"}, {"date": "2026-07-03", "home_team": "Argentina", "away_team": "Cape Verde", "p_home_win": "0.86", "p_draw": "0.118", "p_away_win": "0.022"}, {"date": "2026-07-03", "home_team": "Australia", "away_team": "Egypt", "p_home_win": "0.459", "p_draw": "0.263", "p_away_win": "0.278"}, {"date": "2026-07-03", "home_team": "Colombia", "away_team": "Ghana", "p_home_win": "0.786", "p_draw": "0.161", "p_away_win": "0.053"}]};
+
+function fmtDate(d) {
+  const dt = new Date(d + "T00:00:00");
+  return dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+function renderBoard() {
+  const board = document.getElementById("board");
+  board.innerHTML = DATA.predictions.map(p => {
+    const h = Math.round(parseFloat(p.p_home_win) * 100);
+    const d = Math.round(parseFloat(p.p_draw) * 100);
+    const a = 100 - h - d;
+    return `<div class="row">
+      <div class="date">${fmtDate(p.date)}</div>
+      <div class="mid">
+        <div class="teams"><span>${p.home_team}</span><span>${p.away_team}</span></div>
+        <div class="bar">
+          <div style="width:${h}%; background:var(--teal);"></div>
+          <div style="width:${d}%; background:var(--gray);"></div>
+          <div style="width:${a}%; background:var(--coral);"></div>
+        </div>
+      </div>
+      <div class="pct">${h}% &middot; ${d}% &middot; ${a}%</div>
+    </div>`;
+  }).join("");
+}
+
+function softmax(z) {
+  const m = Math.max(...z);
+  const ex = z.map(v => Math.exp(v - m));
+  const s = ex.reduce((a, b) => a + b, 0);
+  return ex.map(v => v / s);
+}
+
+function predict(eloHome, eloAway, neutral) {
+  const eloDiff = eloHome - eloAway;
+  const eloDiffAdj = eloDiff + (neutral ? 0 : 100);
+  const feats = [eloHome, eloAway, eloDiff, eloDiffAdj, neutral ? 1 : 0];
+  const { scaler_mean, scaler_scale, classes, coef, intercept } = DATA.model;
+  const scaled = feats.map((f, i) => (f - scaler_mean[i]) / scaler_scale[i]);
+  const logits = coef.map((row, ci) => intercept[ci] + row.reduce((s, w, j) => s + w * scaled[j], 0));
+  const probs = softmax(logits);
+  const out = {};
+  classes.forEach((c, i) => out[c] = probs[i]);
+  return out;
+}
+
+function populateSelects() {
+  const teams = Object.keys(DATA.teamElo).sort();
+  const a = document.getElementById("teamA");
+  const b = document.getElementById("teamB");
+  teams.forEach(t => {
+    a.add(new Option(t, t));
+    b.add(new Option(t, t));
+  });
+  a.value = "Brazil";
+  b.value = "Japan";
+  updateEloHints();
+}
+
+function updateEloHints() {
+  const a = document.getElementById("teamA").value;
+  const b = document.getElementById("teamB").value;
+  document.getElementById("eloA").textContent = "Elo " + Math.round(DATA.teamElo[a]);
+  document.getElementById("eloB").textContent = "Elo " + Math.round(DATA.teamElo[b]);
+}
+
+function runPredict() {
+  const teamA = document.getElementById("teamA").value;
+  const teamB = document.getElementById("teamB").value;
+  const neutral = document.getElementById("neutral").checked;
+  const eloA = DATA.teamElo[teamA];
+  const eloB = DATA.teamElo[teamB];
+  const probs = predict(eloA, eloB, neutral);
+  const h = Math.round(probs.H * 100);
+  const d = Math.round(probs.D * 100);
+  const aPct = 100 - h - d;
+  document.getElementById("result").innerHTML = `
+    <div class="resultBar">
+      <div style="width:${h}%; background:var(--teal);">${h >= 12 ? h + "%" : ""}</div>
+      <div style="width:${d}%; background:var(--gray);">${d >= 12 ? d + "%" : ""}</div>
+      <div style="width:${aPct}%; background:var(--coral);">${aPct >= 12 ? aPct + "%" : ""}</div>
+    </div>
+    <div class="resultLabels">
+      <span>${teamA} win</span><span>Draw</span><span>${teamB} win</span>
+    </div>`;
+}
+
+populateSelects();
+document.getElementById("teamA").addEventListener("change", updateEloHints);
+document.getElementById("teamB").addEventListener("change", updateEloHints);
+document.getElementById("predictBtn").addEventListener("click", runPredict);
+renderBoard();
+runPredict();
+</script>
+</body>
+</html>

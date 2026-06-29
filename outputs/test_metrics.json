@@ -1,0 +1,26 @@
+[
+  {
+    "model": "Elo heuristic rule",
+    "accuracy": 0.5390625,
+    "log_loss": 1.0180326849415908,
+    "brier": 0.5976812838712953
+  },
+  {
+    "model": "Logistic Regression",
+    "accuracy": 0.515625,
+    "log_loss": 1.0269458990231417,
+    "brier": 0.5984311578584225
+  },
+  {
+    "model": "Random Forest",
+    "accuracy": 0.5234375,
+    "log_loss": 1.0268105756238821,
+    "brier": 0.614082639728412
+  },
+  {
+    "model": "Gradient Boosting",
+    "accuracy": 0.515625,
+    "log_loss": 1.0564881521473375,
+    "brier": 0.6350407808744749
+  }
+]
